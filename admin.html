@@ -47,10 +47,7 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
-button,
-input,
-textarea,
-select {
+button, input, textarea, select {
   font: inherit;
 }
 
@@ -94,7 +91,6 @@ header {
   display: flex;
   gap: 9px;
   align-items: center;
-  flex-wrap: wrap;
 }
 
 .header-actions a,
@@ -130,8 +126,7 @@ main {
   margin-bottom: 10px;
 }
 
-h1,
-h2 {
+h1, h2 {
   font-family: 'Orbitron', sans-serif;
 }
 
@@ -167,7 +162,7 @@ h1 {
   margin-bottom: 15px;
 }
 
-.field label.field-label {
+.field label {
   display: block;
   margin-bottom: 8px;
   font-size: 11px;
@@ -175,7 +170,7 @@ h1 {
   color: #cbd8e9;
 }
 
-.field input:not([type=file]),
+.field input,
 .field textarea,
 .field select {
   width: 100%;
@@ -206,6 +201,7 @@ h1 {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .form-grid {
@@ -290,10 +286,6 @@ button:disabled {
   margin: 45px auto;
 }
 
-#loginPanel h2 {
-  margin-bottom: 10px;
-}
-
 .muted {
   color: var(--muted);
   font-size: 12px;
@@ -372,29 +364,12 @@ button:disabled {
   font-size: 10px;
 }
 
-#loginStatus {
-  margin-top: 12px;
-}
-
-#adminEmail,
-#adminPassword {
-  direction: ltr;
-}
-
-/* VIDEO UPLOAD */
-
 .upload-box {
   padding: 24px 18px;
   border: 2px dashed rgba(65,150,255,.35);
   border-radius: 15px;
   background: rgba(22,140,255,.05);
   text-align: center;
-  transition: .25s;
-}
-
-.upload-box:hover {
-  border-color: var(--blue);
-  background: rgba(22,140,255,.09);
 }
 
 .upload-icon {
@@ -431,22 +406,13 @@ button:disabled {
   cursor: pointer;
 }
 
-.upload-button:hover {
-  filter: brightness(1.1);
-}
-
 .upload-button.disabled {
   opacity: .5;
   pointer-events: none;
 }
 
 #videoFileInput {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
+  display: none;
 }
 
 .selected-file {
@@ -494,6 +460,7 @@ button:disabled {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .upload-status.success {
@@ -537,11 +504,38 @@ button:disabled {
   border-color: rgba(255,80,80,.3);
 }
 
-.hidden {
-  display: none !important;
+.settings-box {
+  padding: 16px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(244,188,73,.3);
+  border-radius: 12px;
+  background: rgba(244,188,73,.04);
 }
 
-[hidden] {
+.settings-box h3 {
+  font-size: 13px;
+  color: var(--gold);
+  margin-bottom: 10px;
+}
+
+.settings-box p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 12px;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.settings-actions button {
+  flex: 1;
+}
+
+.hidden {
   display: none !important;
 }
 
@@ -600,7 +594,6 @@ button:disabled {
 
     <div class="header-actions">
       <a href="index.html">VIEW STORE</a>
-
       <button id="logoutButton" type="button" hidden>
         SIGN OUT
       </button>
@@ -619,8 +612,6 @@ button:disabled {
     </p>
   </div>
 
-  <!-- ADMIN LOGIN -->
-
   <section class="panel" id="loginPanel">
     <h2>ADMIN LOGIN</h2>
 
@@ -631,10 +622,7 @@ button:disabled {
     <form id="loginForm">
 
       <div class="field">
-        <label class="field-label" for="adminEmail">
-          EMAIL ADDRESS
-        </label>
-
+        <label for="adminEmail">EMAIL ADDRESS</label>
         <input
           id="adminEmail"
           type="email"
@@ -645,10 +633,7 @@ button:disabled {
       </div>
 
       <div class="field">
-        <label class="field-label" for="adminPassword">
-          PASSWORD
-        </label>
-
+        <label for="adminPassword">PASSWORD</label>
         <input
           id="adminPassword"
           type="password"
@@ -675,9 +660,63 @@ button:disabled {
     </form>
   </section>
 
-  <!-- DASHBOARD -->
-
   <div id="dashboard">
+
+    <section class="panel">
+
+      <h2>VIDEO DELIVERY SETTINGS</h2>
+
+      <div class="settings-box">
+
+        <h3>UPLOADCARE CDN DOMAIN</h3>
+
+        <p>
+          Copy your CDN domain from Uploadcare:
+          Settings → Delivery → CDN domain names.
+          This is required for new Uploadcare projects.
+          Enter the domain only, without a file ID.
+        </p>
+
+        <div class="field">
+          <label for="cdnDomain">
+            YOUR PROJECT CDN DOMAIN
+          </label>
+
+          <input
+            id="cdnDomain"
+            type="url"
+            placeholder="https://your-project.ucarecd.net"
+            autocomplete="off"
+            spellcheck="false"
+          >
+
+          <small>
+            This setting is saved in this browser.
+            It is not your public key or secret key.
+          </small>
+        </div>
+
+        <div class="settings-actions">
+
+          <button
+            id="saveCdnButton"
+            class="primary-button"
+            type="button"
+          >
+            SAVE CDN DOMAIN
+          </button>
+
+        </div>
+
+        <div
+          class="message"
+          id="cdnMessage"
+          role="status"
+        ></div>
+
+      </div>
+
+    </section>
 
     <section class="panel">
 
@@ -691,10 +730,7 @@ button:disabled {
       <form id="accountForm">
 
         <div class="field">
-          <label class="field-label" for="accountTitle">
-            ACCOUNT TITLE
-          </label>
-
+          <label for="accountTitle">ACCOUNT TITLE</label>
           <input
             id="accountTitle"
             type="text"
@@ -705,10 +741,7 @@ button:disabled {
         </div>
 
         <div class="field">
-          <label class="field-label" for="accountDescription">
-            DESCRIPTION
-          </label>
-
+          <label for="accountDescription">DESCRIPTION</label>
           <textarea
             id="accountDescription"
             maxlength="3000"
@@ -720,10 +753,7 @@ button:disabled {
         <div class="form-grid">
 
           <div class="field">
-            <label class="field-label" for="accountPrice">
-              PRICE (USD)
-            </label>
-
+            <label for="accountPrice">PRICE (USD)</label>
             <input
               id="accountPrice"
               type="number"
@@ -735,10 +765,7 @@ button:disabled {
           </div>
 
           <div class="field">
-            <label class="field-label" for="accountStatus">
-              STATUS
-            </label>
-
+            <label for="accountStatus">STATUS</label>
             <select id="accountStatus">
               <option value="available">Available</option>
               <option value="sold">Sold</option>
@@ -747,24 +774,20 @@ button:disabled {
 
         </div>
 
-        <!-- DIRECT VIDEO UPLOAD -->
-
         <div class="field">
 
-          <label class="field-label">ACCOUNT VIDEO</label>
+          <label>ACCOUNT VIDEO</label>
 
           <div class="upload-box">
 
-            <div class="upload-icon" aria-hidden="true">
-              🎬
-            </div>
+            <div class="upload-icon">🎬</div>
 
             <h3>UPLOAD PUBG VIDEO</h3>
 
             <p>
               Select a video from your phone gallery
               or computer. The video will be uploaded
-              automatically.
+              directly to Uploadcare.
             </p>
 
             <label
@@ -816,10 +839,18 @@ button:disabled {
               id="uploadedVideoPreview"
               controls
               playsinline
-              preload="none"
+              preload="metadata"
             ></video>
 
             <div class="video-controls">
+
+              <button
+                type="button"
+                id="testVideoButton"
+                class="hidden"
+              >
+                OPEN VIDEO LINK
+              </button>
 
               <button
                 type="button"
@@ -842,18 +873,15 @@ button:disabled {
           </div>
 
           <small>
-            After upload finishes, the video URL is
-            attached to the account automatically when
-            you save it.
+            The video link will be saved with the
+            account after you click Save.
           </small>
 
         </div>
 
-        <!-- OPTIONAL EXISTING VIDEO URL -->
-
         <div class="field">
 
-          <label class="field-label" for="accountVideo">
+          <label for="accountVideo">
             VIDEO URL (OPTIONAL)
           </label>
 
@@ -864,18 +892,16 @@ button:disabled {
           >
 
           <small>
-            You can keep an existing video URL.
-            Uploading a new video automatically fills
-            this field.
+            Uploading a video fills this field.
+            You can also paste an existing working
+            video link.
           </small>
 
         </div>
 
-        <!-- THUMBNAIL -->
-
         <div class="field">
 
-          <label class="field-label" for="accountThumbnail">
+          <label for="accountThumbnail">
             THUMBNAIL IMAGE URL (OPTIONAL)
           </label>
 
@@ -886,8 +912,8 @@ button:disabled {
           >
 
           <small>
-            This image will be displayed on the
-            account card before the video loads.
+            This image appears on the account card
+            before the video loads.
           </small>
 
         </div>
@@ -920,9 +946,8 @@ button:disabled {
         ></div>
 
       </form>
-    </section>
 
-    <!-- ALL ACCOUNTS -->
+    </section>
 
     <section class="panel">
 
@@ -962,15 +987,17 @@ const firebaseConfig = {
 
 const ADMIN_UID = "Rxr5eOiDdcT2JVTSf2vfEvCQSmJ3";
 
+const FIREBASE_VERSION = "10.12.2";
+
 const FIREBASE_BASE =
-  "https://www.gstatic.com/firebasejs/10.12.2";
+  `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 
 // ==========================================
 // UPLOADCARE CONFIGURATION
 // ==========================================
 
-// This is your Uploadcare PUBLIC key.
-// Never put a SECRET key in client-side HTML.
+// Your Uploadcare PUBLIC key.
+// Never place your SECRET key in this file.
 
 const UPLOADCARE_PUBLIC_KEY =
   "c5500a014ba1403e960b";
@@ -978,14 +1005,21 @@ const UPLOADCARE_PUBLIC_KEY =
 const UPLOADCARE_UPLOAD_URL =
   "https://upload.uploadcare.com/base/";
 
-const MAX_VIDEO_SIZE_MB = 100;
+// Direct Upload API supports requests up to 100 MB.
+// Use 95 MB to leave room for form fields.
+
+const MAX_VIDEO_SIZE_MB = 95;
+
+const CDN_STORAGE_KEY =
+  "f5_store_uploadcare_cdn_domain";
 
 // ==========================================
-// HELPERS
+// HELPERS AND STATE
 // ==========================================
 
 const $ = (id) => document.getElementById(id);
 
+let appModule = null;
 let authModule = null;
 let firestoreModule = null;
 
@@ -993,18 +1027,18 @@ let auth = null;
 let db = null;
 
 let currentUser = null;
-let accountsCache = [];
+
 let editingAccountId = null;
+let accountsCache = [];
 
 let activeUploadRequest = null;
 let uploadInProgress = false;
 let uploadGeneration = 0;
 
-let unsubscribeAccounts = null;
+let uploadedVideoUrl = "";
+let uploadedFileId = "";
 
-// ==========================================
-// UI MESSAGES
-// ==========================================
+let projectCdnDomain = "";
 
 function showMessage(element, message, type) {
   if (!element) return;
@@ -1020,15 +1054,8 @@ function clearMessage(element) {
   element.className = "message";
 }
 
-// ==========================================
-// AUTHORIZATION
-// ==========================================
-
 function isAdmin() {
-  return (
-    !!currentUser &&
-    currentUser.uid === ADMIN_UID
-  );
+  return currentUser?.uid === ADMIN_UID;
 }
 
 function requireAdmin() {
@@ -1038,21 +1065,705 @@ function requireAdmin() {
   return false;
 }
 
-// ==========================================
-// SHOW LOGIN / DASHBOARD
-// ==========================================
+function isValidWebUrl(value) {
+  if (!value) return true;
 
-function showLogin() {
-  $("loginPanel").style.display = "block";
-  $("dashboard").style.display = "none";
-  $("logoutButton").hidden = true;
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "https:" ||
+      url.protocol === "http:"
+    );
+  } catch {
+    return false;
+  }
 }
 
-function showDashboard() {
-  $("loginPanel").style.display = "none";
-  $("dashboard").style.display = "block";
-  $("logoutButton").hidden = false;
+// ==========================================
+// CDN DOMAIN SETTINGS
+// ==========================================
+
+function normalizeCdnDomain(value) {
+  const raw = String(value || "").trim();
+
+  if (!raw) {
+    throw new Error(
+      "Please enter your Uploadcare CDN domain."
+    );
+  }
+
+  let url;
+
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(
+      "Enter a full URL starting with https://"
+    );
+  }
+
+  if (url.protocol !== "https:") {
+    throw new Error(
+      "The CDN domain must use HTTPS."
+    );
+  }
+
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    (url.pathname !== "/" && url.pathname !== "")
+  ) {
+    throw new Error(
+      "Enter only the CDN domain, without a file ID or path."
+    );
+  }
+
+  if (
+    !url.hostname.endsWith(".ucarecd.net") &&
+    url.hostname !== "ucarecdn.com"
+  ) {
+    throw new Error(
+      "Use the Uploadcare CDN domain shown in your project settings."
+    );
+  }
+
+  return url.origin;
 }
+
+function loadCdnSettings() {
+  try {
+    const saved =
+      localStorage.getItem(CDN_STORAGE_KEY);
+
+    if (!saved) return;
+
+    projectCdnDomain =
+      normalizeCdnDomain(saved);
+
+    $("cdnDomain").value =
+      projectCdnDomain;
+
+  } catch (error) {
+    console.warn(
+      "Could not restore CDN settings:",
+      error
+    );
+  }
+}
+
+$("saveCdnButton").addEventListener(
+  "click",
+  () => {
+    if (!requireAdmin()) return;
+
+    try {
+      const domain = normalizeCdnDomain(
+        $("cdnDomain").value
+      );
+
+      projectCdnDomain = domain;
+
+      localStorage.setItem(
+        CDN_STORAGE_KEY,
+        domain
+      );
+
+      showMessage(
+        $("cdnMessage"),
+        "CDN domain saved successfully. You can now upload a video.",
+        "success"
+      );
+
+    } catch (error) {
+      showMessage(
+        $("cdnMessage"),
+        error.message,
+        "error"
+      );
+    }
+  }
+);
+
+// ==========================================
+// VIDEO URL HELPERS
+// ==========================================
+
+function buildCdnUrl(fileId) {
+  if (!projectCdnDomain) {
+    throw new Error(
+      "Please save your Uploadcare CDN domain first."
+    );
+  }
+
+  const uuidPattern =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!uuidPattern.test(fileId)) {
+    throw new Error(
+      "Uploadcare returned an invalid file ID."
+    );
+  }
+
+  return `${projectCdnDomain}/${fileId}/`;
+}
+
+function setUploadStatus(message, type = "") {
+  const element = $("uploadStatus");
+
+  element.textContent = message;
+  element.className = `upload-status ${type}`;
+}
+
+function setUploadProgress(percent) {
+  const safePercent = Math.max(
+    0,
+    Math.min(100, Math.round(percent))
+  );
+
+  $("uploadProgress").style.display =
+    "block";
+
+  $("uploadProgressFill").style.width =
+    `${safePercent}%`;
+
+  $("uploadProgressText").textContent =
+    `Uploading... ${safePercent}%`;
+}
+
+function setUploadingState(uploading) {
+  uploadInProgress = uploading;
+
+  $("videoFileInput").disabled = uploading;
+
+  $("chooseVideoLabel").classList.toggle(
+    "disabled",
+    uploading
+  );
+
+  $("cancelUploadButton").classList.toggle(
+    "hidden",
+    !uploading
+  );
+
+  $("saveButton").disabled = uploading;
+  $("cancelEditButton").disabled = uploading;
+  $("removeVideoButton").disabled = uploading;
+}
+
+function updateVideoPreview(url) {
+  const preview = $("uploadedVideoPreview");
+
+  preview.pause();
+  preview.removeAttribute("src");
+  preview.load();
+
+  if (!url) {
+    preview.style.display = "none";
+    return;
+  }
+
+  preview.src = url;
+  preview.style.display = "block";
+  preview.load();
+}
+
+function syncVideoButtons() {
+  const url = $("accountVideo").value.trim();
+
+  $("removeVideoButton").classList.toggle(
+    "hidden",
+    !url
+  );
+
+  $("testVideoButton").classList.toggle(
+    "hidden",
+    !url
+  );
+}
+
+function cancelActiveUpload() {
+  uploadGeneration++;
+
+  const request = activeUploadRequest;
+
+  activeUploadRequest = null;
+
+  if (request) {
+    request.abort();
+  }
+
+  setUploadingState(false);
+}
+
+function clearVideoUploadUI() {
+  cancelActiveUpload();
+
+  uploadedVideoUrl = "";
+  uploadedFileId = "";
+
+  $("videoFileInput").value = "";
+  $("selectedFileName").textContent = "";
+
+  $("uploadProgress").style.display = "none";
+  $("uploadProgressFill").style.width = "0%";
+
+  setUploadStatus("");
+  updateVideoPreview("");
+  syncVideoButtons();
+}
+
+// ==========================================
+// VERIFY VIDEO DELIVERY
+// ==========================================
+
+// This checks whether the video URL is accessible
+// and whether this browser can read its metadata.
+// Some CDN/network conditions may prevent verification.
+
+function checkVideoPlayback(url, timeoutMs = 20000) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement("video");
+
+    video.preload = "metadata";
+    video.muted = true;
+    video.playsInline = true;
+
+    let finished = false;
+
+    const timer = setTimeout(() => {
+      finish(
+        new Error(
+          "Video verification timed out."
+        )
+      );
+    }, timeoutMs);
+
+    function finish(error) {
+      if (finished) return;
+
+      finished = true;
+
+      clearTimeout(timer);
+
+      video.removeAttribute("src");
+      video.load();
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    }
+
+    video.addEventListener(
+      "loadedmetadata",
+      () => finish(),
+      { once: true }
+    );
+
+    video.addEventListener(
+      "error",
+      () => {
+        finish(
+          new Error(
+            "The uploaded video cannot be loaded from its CDN URL."
+          )
+        );
+      },
+      { once: true }
+    );
+
+    video.src = url;
+    video.load();
+  });
+}
+
+async function verifyVideoWithRetries(
+  url,
+  attempts = 3
+) {
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      await checkVideoPlayback(url);
+      return true;
+
+    } catch (error) {
+      lastError = error;
+
+      if (attempt < attempts) {
+        setUploadStatus(
+          `Upload finished. Checking video delivery (${attempt}/${attempts})...`
+        );
+
+        await new Promise((resolve) => {
+          setTimeout(resolve, 2500);
+        });
+      }
+    }
+  }
+
+  throw lastError || new Error(
+    "Video delivery could not be verified."
+  );
+}
+
+// ==========================================
+// UPLOAD VIDEO TO UPLOADCARE
+// ==========================================
+
+function uploadVideoToUploadcare(file) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+
+    activeUploadRequest = request;
+
+    request.open(
+      "POST",
+      UPLOADCARE_UPLOAD_URL,
+      true
+    );
+
+    request.responseType = "json";
+    request.timeout = 10 * 60 * 1000;
+
+    request.upload.addEventListener(
+      "progress",
+      (event) => {
+        if (!event.lengthComputable) return;
+
+        const percent =
+          (event.loaded / event.total) * 100;
+
+        setUploadProgress(percent);
+      }
+    );
+
+    request.addEventListener("load", () => {
+      activeUploadRequest = null;
+
+      let response = request.response;
+
+      if (
+        typeof response === "string"
+      ) {
+        try {
+          response = JSON.parse(response);
+        } catch {
+          response = null;
+        }
+      }
+
+      if (
+        request.status >= 200 &&
+        request.status < 300 &&
+        response?.file
+      ) {
+        resolve(response.file);
+        return;
+      }
+
+      const errorText =
+        response?.detail ||
+        response?.error?.content ||
+        response?.error ||
+        `Upload failed (HTTP ${request.status}).`;
+
+      reject(
+        new Error(
+          typeof errorText === "string"
+            ? errorText
+            : JSON.stringify(errorText)
+        )
+      );
+    });
+
+    request.addEventListener("error", () => {
+      activeUploadRequest = null;
+
+      reject(
+        new Error(
+          "Network error while uploading video."
+        )
+      );
+    });
+
+    request.addEventListener("timeout", () => {
+      activeUploadRequest = null;
+
+      reject(
+        new Error(
+          "Upload timed out. Try a smaller video."
+        )
+      );
+    });
+
+    request.addEventListener("abort", () => {
+      activeUploadRequest = null;
+
+      reject(
+        new Error("Video upload cancelled.")
+      );
+    });
+
+    const formData = new FormData();
+
+    formData.append(
+      "UPLOADCARE_PUB_KEY",
+      UPLOADCARE_PUBLIC_KEY
+    );
+
+    // Store permanently, not as a temporary file.
+
+    formData.append(
+      "UPLOADCARE_STORE",
+      "1"
+    );
+
+    formData.append(
+      "file",
+      file,
+      file.name
+    );
+
+    request.send(formData);
+  });
+}
+
+// ==========================================
+// SELECT VIDEO FROM GALLERY
+// ==========================================
+
+$("videoFileInput").addEventListener(
+  "change",
+  async (event) => {
+    if (!requireAdmin()) return;
+
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    // Correct key check:
+    // Never compare against the actual public key.
+
+    if (
+      !UPLOADCARE_PUBLIC_KEY ||
+      UPLOADCARE_PUBLIC_KEY ===
+        "PUT_YOUR_PUBLIC_KEY_HERE"
+    ) {
+      setUploadStatus(
+        "Uploadcare public key is not configured.",
+        "error"
+      );
+
+      event.target.value = "";
+      return;
+    }
+
+    if (!projectCdnDomain) {
+      setUploadStatus(
+        "Please enter and save your Uploadcare CDN domain above before uploading.",
+        "error"
+      );
+
+      event.target.value = "";
+      return;
+    }
+
+    if (!file.type.startsWith("video/")) {
+      setUploadStatus(
+        "Please select a video file.",
+        "error"
+      );
+
+      event.target.value = "";
+      return;
+    }
+
+    const maxBytes =
+      MAX_VIDEO_SIZE_MB * 1024 * 1024;
+
+    if (file.size > maxBytes) {
+      setUploadStatus(
+        `Video is too large. Maximum size: ${MAX_VIDEO_SIZE_MB} MB.`,
+        "error"
+      );
+
+      event.target.value = "";
+      return;
+    }
+
+    if (uploadInProgress) return;
+
+    const generation = ++uploadGeneration;
+
+    const previousVideoUrl =
+      $("accountVideo").value.trim();
+
+    $("selectedFileName").textContent =
+      `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
+
+    setUploadProgress(0);
+    setUploadingState(true);
+
+    setUploadStatus(
+      "Uploading video. Please keep this page open."
+    );
+
+    try {
+      const fileId =
+        await uploadVideoToUploadcare(file);
+
+      if (generation !== uploadGeneration) {
+        return;
+      }
+
+      const url = buildCdnUrl(fileId);
+
+      setUploadProgress(100);
+
+      $("uploadProgressText").textContent =
+        "Upload completed. Verifying video...";
+
+      setUploadStatus(
+        "Upload completed. Checking that the video can be played..."
+      );
+
+      // Verify the CDN URL before accepting it.
+
+      await verifyVideoWithRetries(url);
+
+      if (generation !== uploadGeneration) {
+        return;
+      }
+
+      uploadedFileId = fileId;
+      uploadedVideoUrl = url;
+
+      $("accountVideo").value = url;
+
+      $("uploadProgressText").textContent =
+        "Upload completed: 100%";
+
+      setUploadStatus(
+        "Video uploaded and playback verified! Save the account to publish it.",
+        "success"
+      );
+
+      updateVideoPreview(url);
+
+    } catch (error) {
+      if (generation !== uploadGeneration) {
+        return;
+      }
+
+      console.error(
+        "Uploadcare upload error:",
+        error
+      );
+
+      $("accountVideo").value =
+        previousVideoUrl;
+
+      $("uploadProgress").style.display =
+        "none";
+
+      setUploadStatus(
+        `Video could not be verified: ${error.message}. Check the CDN domain and the Files page in Uploadcare.`,
+        "error"
+      );
+
+    } finally {
+      if (generation === uploadGeneration) {
+        setUploadingState(false);
+        syncVideoButtons();
+      }
+
+      event.target.value = "";
+    }
+  }
+);
+
+// ==========================================
+// VIDEO BUTTONS
+// ==========================================
+
+$("cancelUploadButton").addEventListener(
+  "click",
+  () => {
+    if (!uploadInProgress) return;
+
+    cancelActiveUpload();
+
+    $("uploadProgress").style.display =
+      "none";
+
+    setUploadStatus(
+      "Video upload cancelled.",
+      "error"
+    );
+  }
+);
+
+$("removeVideoButton").addEventListener(
+  "click",
+  () => {
+    if (!requireAdmin()) return;
+    if (uploadInProgress) return;
+
+    const confirmed = confirm(
+      "Remove the video from this account?"
+    );
+
+    if (!confirmed) return;
+
+    $("accountVideo").value = "";
+
+    uploadedVideoUrl = "";
+    uploadedFileId = "";
+
+    updateVideoPreview("");
+
+    $("selectedFileName").textContent = "";
+    $("uploadProgress").style.display =
+      "none";
+
+    setUploadStatus(
+      "Video removed from the form. Save the account to apply the change.",
+      "success"
+    );
+
+    syncVideoButtons();
+  }
+);
+
+$("testVideoButton").addEventListener(
+  "click",
+  () => {
+    const url =
+      $("accountVideo").value.trim();
+
+    if (!isValidWebUrl(url) || !url) {
+      alert("Please enter a valid video URL.");
+      return;
+    }
+
+    window.open(
+      url,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  }
+);
+
+$("accountVideo").addEventListener(
+  "input",
+  syncVideoButtons
+);
 
 // ==========================================
 // FIREBASE INITIALIZATION
@@ -1060,35 +1771,31 @@ function showDashboard() {
 
 async function initializeFirebase() {
   try {
-    const [
-      appModule,
-      authMod,
-      firestoreMod
-    ] = await Promise.all([
+    const modules = await Promise.all([
       import(`${FIREBASE_BASE}/firebase-app.js`),
       import(`${FIREBASE_BASE}/firebase-auth.js`),
       import(`${FIREBASE_BASE}/firebase-firestore.js`)
     ]);
 
-    authModule = authMod;
-    firestoreModule = firestoreMod;
+    [appModule, authModule, firestoreModule] =
+      modules;
 
-    const firebaseApp = appModule.getApps().length
+    const existingApps = appModule.getApps();
+
+    const firebaseApp = existingApps.length
       ? appModule.getApp()
       : appModule.initializeApp(firebaseConfig);
 
     auth = authModule.getAuth(firebaseApp);
-    db = firestoreModule.getFirestore(firebaseApp);
+
+    db = firestoreModule.getFirestore(
+      firebaseApp
+    );
 
     authModule.onAuthStateChanged(
       auth,
       async (user) => {
         currentUser = null;
-
-        if (unsubscribeAccounts) {
-          unsubscribeAccounts();
-          unsubscribeAccounts = null;
-        }
 
         if (!user) {
           cancelActiveUpload();
@@ -1098,6 +1805,9 @@ async function initializeFirebase() {
 
         if (user.uid !== ADMIN_UID) {
           cancelActiveUpload();
+
+          await authModule.signOut(auth);
+
           showLogin();
 
           showMessage(
@@ -1106,7 +1816,6 @@ async function initializeFirebase() {
             "error"
           );
 
-          await authModule.signOut(auth);
           return;
         }
 
@@ -1131,6 +1840,18 @@ async function initializeFirebase() {
   }
 }
 
+function showLogin() {
+  $("loginPanel").style.display = "block";
+  $("dashboard").style.display = "none";
+  $("logoutButton").hidden = true;
+}
+
+function showDashboard() {
+  $("loginPanel").style.display = "none";
+  $("dashboard").style.display = "block";
+  $("logoutButton").hidden = false;
+}
+
 // ==========================================
 // LOGIN
 // ==========================================
@@ -1149,6 +1870,12 @@ $("loginForm").addEventListener(
       return;
     }
 
+    const email =
+      $("adminEmail").value.trim();
+
+    const password =
+      $("adminPassword").value;
+
     const button = $("loginButton");
 
     button.disabled = true;
@@ -1160,8 +1887,8 @@ $("loginForm").addEventListener(
       const credential =
         await authModule.signInWithEmailAndPassword(
           auth,
-          $("adminEmail").value.trim(),
-          $("adminPassword").value
+          email,
+          password
         );
 
       if (credential.user.uid !== ADMIN_UID) {
@@ -1224,488 +1951,72 @@ $("logoutButton").addEventListener(
 
     } catch (error) {
       alert(
-        "Could not sign out: " + error.message
+        "Could not sign out: " +
+        error.message
       );
     }
   }
 );
 
 // ==========================================
-// VIDEO UPLOAD UI
+// LOAD ACCOUNTS
 // ==========================================
 
-function setUploadStatus(message, type = "") {
-  const element = $("uploadStatus");
-
-  element.textContent = message;
-  element.className = `upload-status ${type}`;
-}
-
-function setUploadProgress(percent) {
-  const safePercent = Math.max(
-    0,
-    Math.min(100, Math.round(percent))
-  );
-
-  $("uploadProgress").style.display = "block";
-
-  $("uploadProgressFill").style.width =
-    `${safePercent}%`;
-
-  $("uploadProgressText").textContent =
-    `Uploading... ${safePercent}%`;
-}
-
-function setUploadingState(uploading) {
-  uploadInProgress = uploading;
-
-  $("videoFileInput").disabled = uploading;
-
-  $("chooseVideoLabel").classList.toggle(
-    "disabled",
-    uploading
-  );
-
-  $("cancelUploadButton").classList.toggle(
-    "hidden",
-    !uploading
-  );
-
-  $("saveButton").disabled = uploading;
-  $("cancelEditButton").disabled = uploading;
-  $("removeVideoButton").disabled = uploading;
-}
-
-function updateVideoPreview(url) {
-  const preview = $("uploadedVideoPreview");
-
-  preview.pause();
-  preview.removeAttribute("src");
-  preview.load();
-
-  if (!url) {
-    preview.style.display = "none";
-    return;
-  }
-
-  preview.src = url;
-  preview.style.display = "block";
-  preview.load();
-}
-
-function syncRemoveVideoButton() {
-  const hasVideo = Boolean(
-    $("accountVideo").value.trim()
-  );
-
-  $("removeVideoButton").classList.toggle(
-    "hidden",
-    !hasVideo
-  );
-}
-
-function cancelActiveUpload() {
-  uploadGeneration++;
-
-  const request = activeUploadRequest;
-
-  activeUploadRequest = null;
-
-  if (request) {
-    request.abort();
-  }
-
-  setUploadingState(false);
-}
-
-function clearVideoUploadUI() {
-  cancelActiveUpload();
-
-  $("videoFileInput").value = "";
-  $("selectedFileName").textContent = "";
-
-  $("uploadProgress").style.display = "none";
-  $("uploadProgressFill").style.width = "0%";
-
-  setUploadStatus("");
-
-  updateVideoPreview("");
-  syncRemoveVideoButton();
-}
-
-// ==========================================
-// UPLOAD VIDEO TO UPLOADCARE
-// ==========================================
-
-function uploadVideoToUploadcare(file) {
-  return new Promise((resolve, reject) => {
-    const request = new XMLHttpRequest();
-
-    activeUploadRequest = request;
-
-    request.open(
-      "POST",
-      UPLOADCARE_UPLOAD_URL,
-      true
-    );
-
-    request.responseType = "json";
-    request.timeout = 10 * 60 * 1000;
-
-    request.upload.addEventListener(
-      "progress",
-      (event) => {
-        if (!event.lengthComputable) return;
-
-        const percent =
-          (event.loaded / event.total) * 100;
-
-        setUploadProgress(percent);
-      }
-    );
-
-    request.addEventListener("load", () => {
-      activeUploadRequest = null;
-
-      let response = request.response;
-
-      if (typeof response === "string") {
-        try {
-          response = JSON.parse(response);
-        } catch {
-          response = null;
-        }
-      }
-
-      if (
-        request.status >= 200 &&
-        request.status < 300 &&
-        response?.file
-      ) {
-        resolve(
-          `https://ucarecdn.com/${response.file}/`
-        );
-        return;
-      }
-
-      const detail =
-        typeof response?.detail === "string"
-          ? response.detail
-          : typeof response?.error?.content === "string"
-            ? response.error.content
-            : JSON.stringify(
-                response?.error || response || {}
-              );
-
-      reject(
-        new Error(
-          `Uploadcare HTTP ${request.status}: ${detail}`
-        )
-      );
-    });
-
-    request.addEventListener("error", () => {
-      activeUploadRequest = null;
-
-      reject(
-        new Error(
-          "Network error while uploading video."
-        )
-      );
-    });
-
-    request.addEventListener("timeout", () => {
-      activeUploadRequest = null;
-
-      reject(
-        new Error(
-          "Upload timed out. Try a smaller video."
-        )
-      );
-    });
-
-    request.addEventListener("abort", () => {
-      activeUploadRequest = null;
-
-      reject(
-        new Error("Video upload cancelled.")
-      );
-    });
-
-    const formData = new FormData();
-
-    formData.append(
-      "UPLOADCARE_PUB_KEY",
-      UPLOADCARE_PUBLIC_KEY
-    );
-
-    formData.append(
-      "UPLOADCARE_STORE",
-      "1"
-    );
-
-    formData.append(
-      "file",
-      file,
-      file.name
-    );
-
-    request.send(formData);
-  });
-}
-
-// ==========================================
-// SELECT VIDEO FROM GALLERY
-// ==========================================
-
-$("videoFileInput").addEventListener(
-  "change",
-  async (event) => {
-    if (!requireAdmin()) {
-      event.target.value = "";
-      return;
-    }
-
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    // FIX:
-    // Check only for a missing or placeholder key.
-    // Do NOT compare against the actual public key.
-
-    if (
-      !UPLOADCARE_PUBLIC_KEY.trim() ||
-      UPLOADCARE_PUBLIC_KEY ===
-        "PUT_YOUR_PUBLIC_KEY_HERE" ||
-      UPLOADCARE_PUBLIC_KEY ===
-        "PASTE_UPLOADCARE_PUBLIC_KEY_HERE"
-    ) {
-      setUploadStatus(
-        "Uploadcare public key is not configured yet.",
-        "error"
-      );
-
-      event.target.value = "";
-      return;
-    }
-
-    if (!file.type.startsWith("video/")) {
-      setUploadStatus(
-        "Please select a video file.",
-        "error"
-      );
-
-      event.target.value = "";
-      return;
-    }
-
-    const maxBytes =
-      MAX_VIDEO_SIZE_MB * 1024 * 1024;
-
-    if (file.size > maxBytes) {
-      setUploadStatus(
-        `Video is too large. Maximum size: ${MAX_VIDEO_SIZE_MB} MB.`,
-        "error"
-      );
-
-      event.target.value = "";
-      return;
-    }
-
-    if (uploadInProgress) return;
-
-    const generation = ++uploadGeneration;
-
-    const previousVideoUrl =
-      $("accountVideo").value.trim();
-
-    $("selectedFileName").textContent =
-      `${file.name} (${(file.size / 1024 / 1024).toFixed(1)} MB)`;
-
-    setUploadProgress(0);
-    setUploadingState(true);
-
-    setUploadStatus(
-      "Uploading video. Please keep this page open."
-    );
-
-    try {
-      const url =
-        await uploadVideoToUploadcare(file);
-
-      if (generation !== uploadGeneration) {
-        return;
-      }
-
-      $("accountVideo").value = url;
-
-      setUploadProgress(100);
-
-      $("uploadProgressText").textContent =
-        "Upload completed: 100%";
-
-      setUploadStatus(
-        "Video uploaded successfully! Save the account to publish it.",
-        "success"
-      );
-
-      updateVideoPreview(url);
-
-    } catch (error) {
-      if (generation !== uploadGeneration) {
-        return;
-      }
-
-      console.error(
-        "Uploadcare upload error:",
-        error
-      );
-
-      $("accountVideo").value =
-        previousVideoUrl;
-
-      setUploadStatus(
-        `Upload failed: ${error.message}`,
-        "error"
-      );
-
-      $("uploadProgress").style.display =
-        "none";
-
-    } finally {
-      if (generation === uploadGeneration) {
-        setUploadingState(false);
-        syncRemoveVideoButton();
-      }
-
-      event.target.value = "";
-    }
-  }
-);
-
-// ==========================================
-// CANCEL VIDEO UPLOAD
-// ==========================================
-
-$("cancelUploadButton").addEventListener(
-  "click",
-  () => {
-    if (!uploadInProgress) return;
-
-    cancelActiveUpload();
-
-    $("uploadProgress").style.display =
-      "none";
-
-    setUploadStatus(
-      "Video upload cancelled.",
-      "error"
-    );
-  }
-);
-
-// ==========================================
-// REMOVE VIDEO FROM ACCOUNT FORM
-// ==========================================
-
-$("removeVideoButton").addEventListener(
-  "click",
-  () => {
-    if (!requireAdmin()) return;
-    if (uploadInProgress) return;
-
-    const confirmed = confirm(
-      "Remove the video from this account?"
-    );
-
-    if (!confirmed) return;
-
-    $("accountVideo").value = "";
-
-    updateVideoPreview("");
-
-    $("selectedFileName").textContent = "";
-    $("uploadProgress").style.display =
-      "none";
-
-    setUploadStatus(
-      "Video removed from the form. Save the account to apply the change.",
-      "success"
-    );
-
-    syncRemoveVideoButton();
-  }
-);
-
-// ==========================================
-// MANUAL VIDEO URL
-// ==========================================
-
-$("accountVideo").addEventListener(
-  "input",
-  syncRemoveVideoButton
-);
-
-// ==========================================
-// LOAD ALL FIRESTORE ACCOUNTS
-// ==========================================
-
-function loadAllAccounts() {
+async function loadAllAccounts() {
   if (!isAdmin()) return;
 
-  if (unsubscribeAccounts) {
-    unsubscribeAccounts();
-    unsubscribeAccounts = null;
-  }
+  const list = $("accountList");
+  const count = $("accountCount");
 
-  $("accountList").textContent =
-    "Loading accounts...";
+  list.textContent = "Loading accounts...";
+  count.textContent = "Loading accounts...";
 
-  $("accountCount").textContent =
-    "Loading accounts...";
+  try {
+    const snapshot =
+      await firestoreModule.getDocs(
+        firestoreModule.collection(
+          db,
+          "accounts"
+        )
+      );
 
-  unsubscribeAccounts =
-    firestoreModule.onSnapshot(
-      firestoreModule.collection(
-        db,
-        "accounts"
-      ),
-      (snapshot) => {
-        if (!isAdmin()) return;
+    if (!isAdmin()) return;
 
-        accountsCache = snapshot.docs.map(
-          (doc) => ({
-            id: doc.id,
-            ...doc.data()
-          })
-        );
+    accountsCache = [];
 
-        accountsCache.sort((a, b) => {
-          const dateA =
-            a.createdAt?.toMillis?.() || 0;
+    snapshot.forEach((doc) => {
+      accountsCache.push({
+        id: doc.id,
+        ...doc.data()
+      });
+    });
 
-          const dateB =
-            b.createdAt?.toMillis?.() || 0;
+    accountsCache.sort((a, b) => {
+      const dateA = a.createdAt?.toMillis
+        ? a.createdAt.toMillis()
+        : 0;
 
-          return dateB - dateA;
-        });
+      const dateB = b.createdAt?.toMillis
+        ? b.createdAt.toMillis()
+        : 0;
 
-        renderAccounts();
-      },
-      (error) => {
-        console.error(
-          "Could not load accounts:",
-          error
-        );
+      return dateB - dateA;
+    });
 
-        $("accountCount").textContent =
-          "Could not load accounts.";
+    renderAccounts();
 
-        $("accountList").textContent =
-          error.message;
-      }
+  } catch (error) {
+    console.error(
+      "Could not load accounts:",
+      error
     );
+
+    count.textContent =
+      "Could not load accounts.";
+
+    list.textContent =
+      error.message;
+  }
 }
 
 // ==========================================
@@ -1714,10 +2025,11 @@ function loadAllAccounts() {
 
 function renderAccounts() {
   const list = $("accountList");
+  const count = $("accountCount");
 
-  list.replaceChildren();
+  list.innerHTML = "";
 
-  $("accountCount").textContent =
+  count.textContent =
     `${accountsCache.length} account(s) in your database.`;
 
   if (accountsCache.length === 0) {
@@ -1726,7 +2038,7 @@ function renderAccounts() {
     return;
   }
 
-  for (const account of accountsCache) {
+  accountsCache.forEach((account) => {
     const card =
       document.createElement("article");
 
@@ -1764,7 +2076,8 @@ function renderAccounts() {
       document.createElement("p");
 
     description.textContent =
-      account.description || "No description";
+      account.description ||
+      "No description";
 
     const price =
       document.createElement("div");
@@ -1772,7 +2085,8 @@ function renderAccounts() {
     price.className = "account-price";
 
     price.textContent =
-      account.price == null
+      account.price === undefined ||
+      account.price === null
         ? "Price not set"
         : `$${account.price}`;
 
@@ -1789,8 +2103,6 @@ function renderAccounts() {
 
     actions.className = "account-actions";
 
-    // EDIT BUTTON
-
     const editButton =
       document.createElement("button");
 
@@ -1804,8 +2116,6 @@ function renderAccounts() {
       "click",
       () => startEdit(account.id)
     );
-
-    // STATUS BUTTON
 
     const statusButton =
       document.createElement("button");
@@ -1831,8 +2141,6 @@ function renderAccounts() {
         );
       }
     );
-
-    // DELETE BUTTON
 
     const deleteButton =
       document.createElement("button");
@@ -1868,23 +2176,7 @@ function renderAccounts() {
     );
 
     list.appendChild(card);
-  }
-}
-
-// ==========================================
-// VALIDATE URL
-// ==========================================
-
-function isValidWebUrl(value) {
-  if (!value) return true;
-
-  try {
-    return (
-      new URL(value).protocol === "https:"
-    );
-  } catch {
-    return false;
-  }
+  });
 }
 
 // ==========================================
@@ -1942,28 +2234,46 @@ $("accountForm").addEventListener(
       return;
     }
 
-    if (
-      !isValidWebUrl(videoUrl) ||
-      !isValidWebUrl(thumbnailUrl)
-    ) {
+    if (!isValidWebUrl(videoUrl)) {
       showMessage(
         $("formMessage"),
-        "Please enter valid HTTPS URLs.",
+        "Please enter a valid video URL.",
         "error"
       );
       return;
     }
 
-    const button = $("saveButton");
-    const editId = editingAccountId;
+    if (!isValidWebUrl(thumbnailUrl)) {
+      showMessage(
+        $("formMessage"),
+        "Please enter a valid thumbnail URL.",
+        "error"
+      );
+      return;
+    }
 
-    button.disabled = true;
+    if (
+      status !== "available" &&
+      status !== "sold"
+    ) {
+      showMessage(
+        $("formMessage"),
+        "Invalid account status.",
+        "error"
+      );
+      return;
+    }
 
-    button.textContent = editId
+    const saveButton = $("saveButton");
+
+    const wasEditing =
+      Boolean(editingAccountId);
+
+    saveButton.disabled = true;
+
+    saveButton.textContent = wasEditing
       ? "SAVING CHANGES..."
       : "ADDING ACCOUNT...";
-
-    clearMessage($("formMessage"));
 
     const accountData = {
       title,
@@ -1975,12 +2285,12 @@ $("accountForm").addEventListener(
     };
 
     try {
-      if (editId) {
+      if (wasEditing) {
         await firestoreModule.updateDoc(
           firestoreModule.doc(
             db,
             "accounts",
-            editId
+            editingAccountId
           ),
           accountData
         );
@@ -2003,11 +2313,13 @@ $("accountForm").addEventListener(
 
       showMessage(
         $("formMessage"),
-        editId
+        wasEditing
           ? "Account updated successfully."
           : "Account added successfully.",
         "success"
       );
+
+      await loadAllAccounts();
 
     } catch (error) {
       console.error(
@@ -2022,9 +2334,9 @@ $("accountForm").addEventListener(
       );
 
     } finally {
-      button.disabled = uploadInProgress;
+      saveButton.disabled = uploadInProgress;
 
-      button.textContent =
+      saveButton.textContent =
         editingAccountId
           ? "SAVE CHANGES"
           : "ADD ACCOUNT";
@@ -2084,7 +2396,7 @@ function startEdit(accountId) {
 
   $("cancelEditButton").hidden = false;
 
-  syncRemoveVideoButton();
+  syncVideoButtons();
 
   clearMessage($("formMessage"));
 
@@ -2116,12 +2428,8 @@ function resetForm() {
 
   $("cancelEditButton").hidden = true;
 
-  syncRemoveVideoButton();
+  syncVideoButtons();
 }
-
-// ==========================================
-// CANCEL EDIT
-// ==========================================
 
 $("cancelEditButton").addEventListener(
   "click",
@@ -2154,6 +2462,8 @@ async function changeAccountStatus(
         status: newStatus
       }
     );
+
+    await loadAllAccounts();
 
   } catch (error) {
     console.error(
@@ -2197,6 +2507,8 @@ async function deleteAccount(
       resetForm();
     }
 
+    await loadAllAccounts();
+
   } catch (error) {
     console.error(
       "Delete account error:",
@@ -2220,17 +2532,14 @@ window.addEventListener(
     if (activeUploadRequest) {
       activeUploadRequest.abort();
     }
-
-    if (unsubscribeAccounts) {
-      unsubscribeAccounts();
-    }
   }
 );
 
 // ==========================================
-// START FIREBASE
+// START
 // ==========================================
 
+loadCdnSettings();
 initializeFirebase();
 
 </script>
