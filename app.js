@@ -3,13 +3,10 @@
 
 // ==========================================
 // F5 STORE - MAIN JAVASCRIPT
-// Firebase Authentication + Firestore
-// Optimized video playback + Sharing
+// Firebase + Firestore + Uploadcare Videos
 // ==========================================
 
-// ==========================================
 // FIREBASE CONFIGURATION
-// ==========================================
 
 const firebaseConfig = {
   apiKey: "AIzaSyA8o1-dnkcTf1k1eWRbNYOQHb-RjR2i_yo",
@@ -22,40 +19,34 @@ const firebaseConfig = {
 };
 
 const ADMIN_UID = "Rxr5eOiDdcT2JVTSf2vfEvCQSmJ3";
-
 const WHATSAPP_NUMBER = "96181607574";
-
 const ADMIN_PAGE_URL = "admin.html";
-
 const STORE_URL = "https://ffive.store/";
 
-const FIREBASE_VERSION = "10.12.2";
+const UPLOADCARE_CDN =
+  "https://6batynp3bi.ucarecd.net";
 
 const FIREBASE_BASE =
-  `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+  "https://www.gstatic.com/firebasejs/10.12.2";
 
 const $ = (id) => document.getElementById(id);
 
 // ==========================================
-// GLOBAL STATE
+// STATE
 // ==========================================
 
 let auth = null;
 let authModule = null;
 let firestoreModule = null;
-
-let firebaseReady = false;
 let firebaseApp = null;
 let db = null;
+let firebaseReady = false;
 
 let accountsUnsubscribe = null;
-
-let selectedAccount = null;
 let currentAdminUser = null;
+let selectedAccount = null;
 
 let detailsHls = null;
-let detailsPlaybackToken = 0;
-
 let revealObserver = null;
 
 let sharedAccountOpened = false;
@@ -74,8 +65,11 @@ const accountsLoading = $("accountsLoading");
 const accountsEmpty = $("accountsEmpty");
 const accountsError = $("accountsError");
 
-const accountDetailsModal = $("accountDetailsModal");
-const accountDetailsVideo = $("accountDetailsVideo");
+const accountDetailsModal =
+  $("accountDetailsModal");
+
+const accountDetailsVideo =
+  $("accountDetailsVideo");
 
 const accountDetailsVideoPlaceholder =
   $("accountDetailsVideoPlaceholder");
@@ -154,14 +148,16 @@ function openWhatsApp(uc, price) {
 
 document.querySelectorAll(".package-card").forEach(
   (card) => {
-    card.addEventListener("click", () => {
+    const order = () => {
       const uc = card.dataset.uc;
       const price = card.dataset.price;
 
       if (uc && price) {
         openWhatsApp(uc, price);
       }
-    });
+    };
+
+    card.addEventListener("click", order);
 
     card.setAttribute("tabindex", "0");
     card.setAttribute("role", "button");
@@ -172,13 +168,7 @@ document.querySelectorAll(".package-card").forEach(
         event.key === " "
       ) {
         event.preventDefault();
-
-        const uc = card.dataset.uc;
-        const price = card.dataset.price;
-
-        if (uc && price) {
-          openWhatsApp(uc, price);
-        }
+        order();
       }
     });
   }
@@ -229,14 +219,10 @@ document.querySelectorAll(".nav a").forEach(
 // SCROLL ANIMATIONS
 // ==========================================
 
-function observeRevealElements(
-  container = document
-) {
+function observeRevealElements(container = document) {
   if (!("IntersectionObserver" in window)) {
     container.querySelectorAll(".reveal").forEach(
-      (element) => {
-        element.classList.add("visible");
-      }
+      (element) => element.classList.add("visible")
     );
     return;
   }
@@ -246,13 +232,8 @@ function observeRevealElements(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            entry.target.classList.add(
-              "visible"
-            );
-
-            revealObserver.unobserve(
-              entry.target
-            );
+            entry.target.classList.add("visible");
+            revealObserver.unobserve(entry.target);
           }
         });
       },
@@ -285,55 +266,33 @@ function showModal() {
   }
 
   modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
 
-  modal.setAttribute(
-    "aria-hidden",
-    "false"
-  );
-
-  document.body.classList.add(
-    "modal-open"
-  );
+  document.body.classList.add("modal-open");
 }
 
 function hideModal() {
   if (!modal) return;
 
   modal.classList.remove("open");
-
-  modal.setAttribute(
-    "aria-hidden",
-    "true"
-  );
+  modal.setAttribute("aria-hidden", "true");
 
   if (!accountDetailsModal?.classList.contains("open")) {
-    document.body.classList.remove(
-      "modal-open"
-    );
+    document.body.classList.remove("modal-open");
   }
 }
 
-$("openAdmin")?.addEventListener(
-  "click",
-  showModal
-);
+$("openAdmin")?.addEventListener("click", showModal);
+$("closeAdmin")?.addEventListener("click", hideModal);
 
-$("closeAdmin")?.addEventListener(
-  "click",
-  hideModal
-);
-
-modal?.addEventListener(
-  "click",
-  (event) => {
-    if (event.target === modal) {
-      hideModal();
-    }
+modal?.addEventListener("click", (event) => {
+  if (event.target === modal) {
+    hideModal();
   }
-);
+});
 
 // ==========================================
-// ACCOUNT LOADING MESSAGES
+// ACCOUNT LOADING
 // ==========================================
 
 function showAccountsLoading() {
@@ -365,7 +324,7 @@ function showAccountsEmpty() {
 }
 
 function showAccountsError(
-  message = "Unable to load accounts right now. Please refresh the page and try again."
+  message = "Unable to load accounts. Please refresh and try again."
 ) {
   hideAccountsLoading();
 
@@ -404,11 +363,7 @@ function formatAccountPrice(price) {
 function getAccountShareUrl(accountId) {
   const url = new URL(STORE_URL);
 
-  url.searchParams.set(
-    "account",
-    accountId
-  );
-
+  url.searchParams.set("account", accountId);
   url.hash = "";
 
   return url.toString();
@@ -427,21 +382,14 @@ async function copyTextFallback(text) {
       await navigator.clipboard.writeText(text);
       return true;
     } catch (error) {
-      console.warn(
-        "Clipboard API failed:",
-        error
-      );
+      console.warn("Clipboard failed:", error);
     }
   }
 
-  const textArea =
-    document.createElement("textarea");
+  const textArea = document.createElement("textarea");
 
   textArea.value = text;
-  textArea.setAttribute(
-    "readonly",
-    ""
-  );
+  textArea.setAttribute("readonly", "");
 
   textArea.style.position = "fixed";
   textArea.style.left = "-9999px";
@@ -451,34 +399,21 @@ async function copyTextFallback(text) {
 
   textArea.focus();
   textArea.select();
-
-  textArea.setSelectionRange(
-    0,
-    text.length
-  );
+  textArea.setSelectionRange(0, text.length);
 
   let copied = false;
 
   try {
-    copied = document.execCommand(
-      "copy"
-    );
+    copied = document.execCommand("copy");
   } catch (error) {
-    console.warn(
-      "Clipboard fallback failed:",
-      error
-    );
+    console.warn("Copy fallback failed:", error);
   }
 
   textArea.remove();
 
   if (copied) return true;
 
-  window.prompt(
-    "Copy this link:",
-    text
-  );
-
+  window.prompt("Copy this link:", text);
   return false;
 }
 
@@ -488,75 +423,36 @@ async function copyTextFallback(text) {
 
 async function shareSelectedAccount() {
   if (!selectedAccount?.id) {
-    alert(
-      "Please open an account before sharing."
-    );
+    alert("Please open an account before sharing.");
     return;
   }
 
   const shareUrl =
-    getAccountShareUrl(
-      selectedAccount.id
-    );
+    getAccountShareUrl(selectedAccount.id);
 
   const title =
-    selectedAccount.title ||
-    "PUBG Account";
+    selectedAccount.title || "PUBG Account";
 
   const shareData = {
     title: `${title} | F5 STORE`,
-    text:
-      `Check out this PUBG Mobile account: ${title}`,
+    text: `Check out this PUBG Mobile account: ${title}`,
     url: shareUrl
   };
 
-  if (
-    typeof navigator.share ===
-    "function"
-  ) {
+  if (typeof navigator.share === "function") {
     try {
-      await navigator.share(
-        shareData
-      );
+      await navigator.share(shareData);
       return;
-
     } catch (error) {
-      if (
-        error?.name ===
-        "AbortError"
-      ) {
-        return;
-      }
-
-      console.warn(
-        "Native sharing failed:",
-        error
-      );
+      if (error?.name === "AbortError") return;
+      console.warn("Sharing failed:", error);
     }
   }
 
-  try {
-    const copied =
-      await copyTextFallback(
-        shareUrl
-      );
+  const copied = await copyTextFallback(shareUrl);
 
-    if (copied) {
-      alert(
-        "Account link copied successfully!"
-      );
-    }
-
-  } catch (error) {
-    console.error(
-      "Account sharing failed:",
-      error
-    );
-
-    window.prompt(
-      "Copy this account link:",
-      shareUrl
-    );
+  if (copied) {
+    alert("Account link copied successfully!");
   }
 }
 
@@ -568,76 +464,75 @@ if (accountDetailsShare) {
     (event) => {
       event.preventDefault();
       event.stopPropagation();
-
       shareSelectedAccount();
     }
   );
 }
 
 // ==========================================
-// VIDEO URL HELPERS
+// UPLOADCARE URL HELPERS
 // ==========================================
 
-function getAdaptiveVideoUrl(originalUrl) {
+// Supports the new Uploadcare project CDN.
+// Also repairs old ucarecdn.com links
+// for this store's uploaded files.
+
+function normalizeVideoUrl(originalUrl) {
   if (!originalUrl) return "";
 
   try {
-    const url =
-      new URL(originalUrl);
+    const url = new URL(originalUrl.trim());
 
     if (
-      url.hostname !== "ucarecdn.com" &&
-      !url.hostname.endsWith(
-        ".ucarecdn.com"
-      )
+      url.protocol !== "https:" &&
+      url.protocol !== "http:"
     ) {
       return "";
     }
 
-    url.search = "";
-    url.hash = "";
-
-    const path =
-      url.pathname.replace(
-        /\/+$/,
-        ""
-      );
+    const hostname = url.hostname.toLowerCase();
 
     if (
-      path.endsWith(
-        "/adaptive_video"
-      )
+      hostname === "ucarecdn.com" ||
+      hostname.endsWith(".ucarecdn.com")
     ) {
-      return (
-        `${url.origin}${path}/`
-      );
+      const cdn = new URL(UPLOADCARE_CDN);
+
+      url.protocol = cdn.protocol;
+      url.host = cdn.host;
     }
 
-    // Do not append an adaptive-video
-    // operation to an already transformed URL.
-    if (
-      path.includes("/-/") ||
-      path.includes("/video/")
-    ) {
-      return "";
-    }
-
-    return (
-      `${url.origin}${path}/adaptive_video/`
-    );
+    return url.toString();
 
   } catch (error) {
-    console.warn(
-      "Invalid video URL:",
-      error
-    );
-
+    console.warn("Invalid video URL:", error);
     return "";
   }
 }
 
+function isHlsUrl(videoUrl) {
+  if (!videoUrl) return false;
+
+  try {
+    const url = new URL(videoUrl);
+
+    return /\.m3u8$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+// Do not manufacture adaptive-video URLs.
+// HLS is used only for actual .m3u8 links.
+
+function getAdaptiveVideoUrl(originalUrl) {
+  const url = normalizeVideoUrl(originalUrl);
+
+  return isHlsUrl(url) ? url : "";
+}
+
 // ==========================================
-// VIDEO THUMBNAIL HELPERS
+// VIDEO THUMBNAIL
 // ==========================================
 
 function getVideoPosterUrl(account) {
@@ -645,38 +540,11 @@ function getVideoPosterUrl(account) {
     return account.thumbnailUrl;
   }
 
-  const videoUrl =
-    account.videoUrl || "";
+  // A custom thumbnail is optional.
+  // No unreliable Uploadcare transformation
+  // is generated automatically.
 
-  if (!videoUrl) return "";
-
-  try {
-    const url = new URL(videoUrl);
-
-    if (
-      url.hostname !== "ucarecdn.com" &&
-      !url.hostname.endsWith(
-        ".ucarecdn.com"
-      )
-    ) {
-      return "";
-    }
-
-    const match =
-      url.pathname.match(
-        /^\/([0-9a-f-]{36})\/?$/i
-      );
-
-    if (!match) return "";
-
-    // Uploadcare video thumbnail operation.
-    return (
-      `https://ucarecdn.com/${match[1]}/video/-/thumbs~1/1/`
-    );
-
-  } catch {
-    return "";
-  }
+  return "";
 }
 
 // ==========================================
@@ -685,74 +553,55 @@ function getVideoPosterUrl(account) {
 
 async function downloadSelectedVideo() {
   if (!selectedAccount?.videoUrl) {
-    alert(
-      "There is no video available for this account."
-    );
+    alert("There is no video for this account.");
     return;
   }
 
   const videoUrl =
-    selectedAccount.videoUrl;
+    normalizeVideoUrl(selectedAccount.videoUrl);
+
+  if (!videoUrl) {
+    alert("Invalid video URL.");
+    return;
+  }
 
   if (downloadVideoButton) {
     downloadVideoButton.disabled = true;
-
-    downloadVideoButton.setAttribute(
-      "aria-busy",
-      "true"
-    );
-
-    downloadVideoButton.title =
-      "Preparing video...";
+    downloadVideoButton.setAttribute("aria-busy", "true");
+    downloadVideoButton.title = "Preparing video...";
   }
 
   try {
-    const response = await fetch(
-      videoUrl,
-      {
-        mode: "cors"
-      }
-    );
+    const response = await fetch(videoUrl, {
+      mode: "cors"
+    });
 
     if (!response.ok) {
-      throw new Error(
-        "Video download request failed."
-      );
+      throw new Error("Download request failed.");
     }
 
-    const blob =
-      await response.blob();
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
 
-    const objectUrl =
-      URL.createObjectURL(blob);
-
-    const link =
-      document.createElement("a");
+    const link = document.createElement("a");
 
     link.href = objectUrl;
 
     link.download =
       `${(
-        selectedAccount.title ||
-        "F5-STORE-VIDEO"
+        selectedAccount.title || "F5-STORE-VIDEO"
       ).replace(/[^\w-]+/g, "_")}.mp4`;
 
     document.body.appendChild(link);
-
     link.click();
     link.remove();
 
     setTimeout(() => {
-      URL.revokeObjectURL(
-        objectUrl
-      );
+      URL.revokeObjectURL(objectUrl);
     }, 60000);
 
   } catch (error) {
-    console.warn(
-      "Direct download unavailable:",
-      error
-    );
+    console.warn("Direct download unavailable:", error);
 
     const opened = window.open(
       videoUrl,
@@ -761,20 +610,14 @@ async function downloadSelectedVideo() {
     );
 
     if (!opened) {
-      window.location.href =
-        videoUrl;
+      window.location.href = videoUrl;
     }
 
   } finally {
     if (downloadVideoButton) {
       downloadVideoButton.disabled = false;
-
-      downloadVideoButton.removeAttribute(
-        "aria-busy"
-      );
-
-      downloadVideoButton.title =
-        "Download video";
+      downloadVideoButton.removeAttribute("aria-busy");
+      downloadVideoButton.title = "Download video";
     }
   }
 }
@@ -785,86 +628,49 @@ async function downloadSelectedVideo() {
 
 async function shareSelectedVideo() {
   if (!selectedAccount?.videoUrl) {
-    alert(
-      "There is no video available for this account."
-    );
+    alert("There is no video for this account.");
     return;
   }
 
   const videoUrl =
-    selectedAccount.videoUrl;
+    normalizeVideoUrl(selectedAccount.videoUrl);
+
+  if (!videoUrl) {
+    alert("Invalid video URL.");
+    return;
+  }
 
   const title =
-    selectedAccount.title ||
-    "PUBG Account";
+    selectedAccount.title || "PUBG Account";
 
   const shareData = {
     title: `${title} | F5 STORE`,
-    text:
-      "Watch this PUBG account video from F5 STORE.",
+    text: "Watch this PUBG account video from F5 STORE.",
     url: videoUrl
   };
 
-  if (
-    typeof navigator.share ===
-    "function"
-  ) {
+  if (typeof navigator.share === "function") {
     try {
-      await navigator.share(
-        shareData
-      );
+      await navigator.share(shareData);
       return;
-
     } catch (error) {
-      if (
-        error?.name ===
-        "AbortError"
-      ) {
-        return;
-      }
-
-      console.warn(
-        "Video sharing failed:",
-        error
-      );
+      if (error?.name === "AbortError") return;
+      console.warn("Video sharing failed:", error);
     }
   }
 
-  try {
-    const copied =
-      await copyTextFallback(
-        videoUrl
-      );
+  const copied = await copyTextFallback(videoUrl);
 
-    if (copied) {
-      alert(
-        "Video link copied successfully!"
-      );
-    }
-
-  } catch (error) {
-    console.error(
-      "Could not share video:",
-      error
-    );
-
-    window.prompt(
-      "Copy video link:",
-      videoUrl
-    );
+  if (copied) {
+    alert("Video link copied successfully!");
   }
 }
-
-// ==========================================
-// VIDEO ACTION BUTTONS
-// ==========================================
 
 downloadVideoButton?.addEventListener(
   "click",
   (event) => {
     event.preventDefault();
     event.stopPropagation();
-
     downloadSelectedVideo();
   }
 );
@@ -874,37 +680,38 @@ shareVideoButton?.addEventListener(
   (event) => {
     event.preventDefault();
     event.stopPropagation();
-
     shareSelectedVideo();
   }
 );
 
 // ==========================================
-// CREATE ACCOUNT PREVIEW
+// ACCOUNT PREVIEW
 // ==========================================
 
+function addPreviewPlaceholder(wrapper) {
+  const placeholder = document.createElement("div");
+
+  placeholder.className =
+    "account-video-placeholder";
+
+  placeholder.textContent = "PUBG ACCOUNT";
+
+  wrapper.appendChild(placeholder);
+}
+
 function createAccountPreview(account) {
-  const wrapper =
-    document.createElement("div");
+  const wrapper = document.createElement("div");
 
-  wrapper.className =
-    "account-media";
-
-  wrapper.style.position =
-    "relative";
-
-  wrapper.style.overflow =
-    "hidden";
-
+  wrapper.className = "account-media";
+  wrapper.style.position = "relative";
+  wrapper.style.overflow = "hidden";
   wrapper.style.background =
     "linear-gradient(135deg,#1b293a,#0c121d)";
 
-  const posterUrl =
-    getVideoPosterUrl(account);
+  const posterUrl = getVideoPosterUrl(account);
 
   if (posterUrl) {
-    const image =
-      document.createElement("img");
+    const image = document.createElement("img");
 
     image.className =
       "account-video-preview account-poster";
@@ -915,231 +722,125 @@ function createAccountPreview(account) {
 
     image.loading = "lazy";
     image.decoding = "async";
+    image.style.objectFit = "cover";
 
-    image.style.objectFit =
-      "cover";
+    image.addEventListener("error", () => {
+      image.remove();
 
-    image.addEventListener(
-      "error",
-      () => {
-        image.remove();
-
-        if (!wrapper.querySelector(
+      if (
+        !wrapper.querySelector(
           ".account-video-placeholder"
-        )) {
-          addPreviewPlaceholder(
-            wrapper
-          );
-        }
+        )
+      ) {
+        addPreviewPlaceholder(wrapper);
       }
-    );
+    });
 
     wrapper.appendChild(image);
 
   } else {
-    addPreviewPlaceholder(
-      wrapper
-    );
+    addPreviewPlaceholder(wrapper);
   }
 
   if (account.videoUrl) {
-    const playIcon =
-      document.createElement("span");
+    const playIcon = document.createElement("span");
 
     playIcon.textContent = "▶";
+    playIcon.setAttribute("aria-hidden", "true");
 
-    playIcon.setAttribute(
-      "aria-hidden",
-      "true"
-    );
+    Object.assign(playIcon.style, {
+      position: "absolute",
+      top: "50%",
+      left: "50%",
+      transform: "translate(-50%,-50%)",
+      display: "grid",
+      placeItems: "center",
+      width: "54px",
+      height: "54px",
+      borderRadius: "50%",
+      background: "rgba(0,0,0,.65)",
+      border: "1px solid rgba(255,255,255,.35)",
+      color: "#fff",
+      fontSize: "21px",
+      pointerEvents: "none"
+    });
 
-    playIcon.style.position =
-      "absolute";
-
-    playIcon.style.top = "50%";
-    playIcon.style.left = "50%";
-
-    playIcon.style.transform =
-      "translate(-50%,-50%)";
-
-    playIcon.style.display =
-      "grid";
-
-    playIcon.style.placeItems =
-      "center";
-
-    playIcon.style.width =
-      "54px";
-
-    playIcon.style.height =
-      "54px";
-
-    playIcon.style.borderRadius =
-      "50%";
-
-    playIcon.style.background =
-      "rgba(0,0,0,.65)";
-
-    playIcon.style.border =
-      "1px solid rgba(255,255,255,.35)";
-
-    playIcon.style.color =
-      "#fff";
-
-    playIcon.style.fontSize =
-      "21px";
-
-    playIcon.style.pointerEvents =
-      "none";
-
-    wrapper.appendChild(
-      playIcon
-    );
+    wrapper.appendChild(playIcon);
   }
 
   return wrapper;
 }
 
-function addPreviewPlaceholder(wrapper) {
-  const placeholder =
-    document.createElement("div");
-
-  placeholder.className =
-    "account-video-placeholder";
-
-  placeholder.textContent =
-    "PUBG ACCOUNT";
-
-  wrapper.appendChild(
-    placeholder
-  );
-}
-
 // ==========================================
-// CREATE ACCOUNT CARD
+// ACCOUNT CARD
 // ==========================================
 
 function createAccountCard(account) {
-  const card =
-    document.createElement("article");
+  const card = document.createElement("article");
 
-  card.className =
-    "account-card reveal";
-
-  card.setAttribute(
-    "tabindex",
-    "0"
-  );
-
-  card.setAttribute(
-    "role",
-    "button"
-  );
+  card.className = "account-card reveal";
+  card.setAttribute("tabindex", "0");
+  card.setAttribute("role", "button");
 
   card.setAttribute(
     "aria-label",
-    `View details for ${
-      account.title ||
-      "PUBG account"
-    }`
+    `View details for ${account.title || "PUBG account"}`
   );
 
-  const media =
-    createAccountPreview(
-      account
-    );
+  const media = createAccountPreview(account);
 
-  const info =
-    document.createElement("div");
+  const info = document.createElement("div");
+  info.className = "account-info";
 
-  info.className =
-    "account-info";
+  const title = document.createElement("h3");
+  title.textContent = account.title || "PUBG Account";
 
-  const title =
-    document.createElement("h3");
-
-  title.textContent =
-    account.title ||
-    "PUBG Account";
-
-  const description =
-    document.createElement("div");
-
-  description.className =
-    "account-description-preview";
-
+  const description = document.createElement("div");
+  description.className = "account-description-preview";
   description.textContent =
     account.description ||
     "Click to view full account details.";
 
-  const price =
-    document.createElement("div");
+  const price = document.createElement("div");
+  price.className = "account-price";
+  price.textContent = formatAccountPrice(account.price);
 
-  price.className =
-    "account-price";
-
-  price.textContent =
-    formatAccountPrice(
-      account.price
-    );
-
-  const button =
-    document.createElement("button");
+  const button = document.createElement("button");
 
   button.type = "button";
+  button.className = "account-buy";
+  button.textContent = "VIEW ACCOUNT DETAILS";
 
-  button.className =
-    "account-buy";
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openAccountDetails(account);
+  });
 
-  button.textContent =
-    "VIEW ACCOUNT DETAILS";
+  card.addEventListener("click", () => {
+    openAccountDetails(account);
+  });
 
-  button.addEventListener(
-    "click",
-    (event) => {
-      event.stopPropagation();
-
-      openAccountDetails(
-        account
-      );
+  card.addEventListener("keydown", (event) => {
+    if (
+      event.target === card &&
+      (
+        event.key === "Enter" ||
+        event.key === " "
+      )
+    ) {
+      event.preventDefault();
+      openAccountDetails(account);
     }
+  });
+
+  info.append(
+    title,
+    description,
+    price,
+    button
   );
 
-  card.addEventListener(
-    "click",
-    () => {
-      openAccountDetails(
-        account
-      );
-    }
-  );
-
-  card.addEventListener(
-    "keydown",
-    (event) => {
-      if (
-        event.target === card &&
-        (
-          event.key === "Enter" ||
-          event.key === " "
-        )
-      ) {
-        event.preventDefault();
-
-        openAccountDetails(
-          account
-        );
-      }
-    }
-  );
-
-  info.appendChild(title);
-  info.appendChild(description);
-  info.appendChild(price);
-  info.appendChild(button);
-
-  card.appendChild(media);
-  card.appendChild(info);
+  card.append(media, info);
 
   return card;
 }
@@ -1153,10 +854,7 @@ function displayAccounts(accounts) {
 
   accountsGrid.replaceChildren();
 
-  if (
-    !accounts ||
-    accounts.length === 0
-  ) {
+  if (!accounts || accounts.length === 0) {
     showAccountsEmpty();
     return;
   }
@@ -1184,19 +882,12 @@ function displayAccounts(accounts) {
 
   accounts.forEach((account) => {
     fragment.appendChild(
-      createAccountCard(
-        account
-      )
+      createAccountCard(account)
     );
   });
 
-  accountsGrid.appendChild(
-    fragment
-  );
-
-  observeRevealElements(
-    accountsGrid
-  );
+  accountsGrid.appendChild(fragment);
+  observeRevealElements(accountsGrid);
 }
 
 // ==========================================
@@ -1210,29 +901,17 @@ function getSharedAccountId() {
 }
 
 function openSharedAccountFromUrl(accounts) {
-  const sharedId =
-    getSharedAccountId();
+  const sharedId = getSharedAccountId();
 
-  if (
-    !sharedId ||
-    sharedAccountOpened
-  ) {
-    return;
-  }
+  if (!sharedId || sharedAccountOpened) return;
 
-  const sharedAccount =
-    accounts.find(
-      (account) =>
-        account.id === sharedId
-    );
+  const sharedAccount = accounts.find(
+    (account) => account.id === sharedId
+  );
 
   if (sharedAccount) {
     sharedAccountOpened = true;
-
-    openAccountDetails(
-      sharedAccount
-    );
-
+    openAccountDetails(sharedAccount);
     return;
   }
 
@@ -1248,14 +927,13 @@ function openSharedAccountFromUrl(accounts) {
       accountsError.textContent =
         "The shared account is unavailable or has been sold.";
 
-      accountsError.hidden =
-        false;
+      accountsError.hidden = false;
     }
   }
 }
 
 // ==========================================
-// LOAD ACCOUNTS FROM FIRESTORE
+// LOAD FIRESTORE ACCOUNTS
 // ==========================================
 
 function loadAccounts() {
@@ -1276,10 +954,7 @@ function loadAccounts() {
 
   try {
     const accountsReference =
-      firestoreModule.collection(
-        db,
-        "accounts"
-      );
+      firestoreModule.collection(db, "accounts");
 
     const accountsQuery =
       firestoreModule.query(
@@ -1299,52 +974,28 @@ function loadAccounts() {
           hideAccountsLoading();
 
           if (accountsError) {
-            accountsError.hidden =
-              true;
+            accountsError.hidden = true;
           }
 
           const accounts = [];
 
-          snapshot.forEach(
-            (documentSnapshot) => {
-              const data =
-                documentSnapshot.data();
+          snapshot.forEach((documentSnapshot) => {
+            const data = documentSnapshot.data();
 
-              accounts.push({
-                id:
-                  documentSnapshot.id,
+            accounts.push({
+              id: documentSnapshot.id,
+              title: data.title || "",
+              description: data.description || "",
+              price: data.price ?? "",
+              videoUrl: data.videoUrl || "",
+              thumbnailUrl: data.thumbnailUrl || "",
+              status: data.status || "",
+              createdAt: data.createdAt || null
+            });
+          });
 
-                title:
-                  data.title || "",
-
-                description:
-                  data.description || "",
-
-                price:
-                  data.price ?? "",
-
-                videoUrl:
-                  data.videoUrl || "",
-
-                thumbnailUrl:
-                  data.thumbnailUrl || "",
-
-                status:
-                  data.status || "",
-
-                createdAt:
-                  data.createdAt || null
-              });
-            }
-          );
-
-          displayAccounts(
-            accounts
-          );
-
-          openSharedAccountFromUrl(
-            accounts
-          );
+          displayAccounts(accounts);
+          openSharedAccountFromUrl(accounts);
         },
 
         (error) => {
@@ -1358,25 +1009,75 @@ function loadAccounts() {
       );
 
   } catch (error) {
-    console.error(
-      "Accounts loading error:",
-      error
-    );
-
+    console.error("Accounts loading error:", error);
     showAccountsError();
   }
 }
 
 // ==========================================
-// STOP DETAILS VIDEO
+// VIDEO PLAYER ERROR MESSAGE
+// ==========================================
+
+let videoErrorMessage = null;
+
+function getVideoErrorMessage() {
+  if (videoErrorMessage) return videoErrorMessage;
+
+  if (!accountDetailsVideo) return null;
+
+  const parent = accountDetailsVideo.parentElement;
+
+  if (!parent) return null;
+
+  videoErrorMessage = document.createElement("div");
+
+  videoErrorMessage.id = "f5VideoError";
+  videoErrorMessage.style.display = "none";
+
+  Object.assign(videoErrorMessage.style, {
+    padding: "15px",
+    margin: "10px 0",
+    borderRadius: "10px",
+    background: "rgba(255,80,80,.10)",
+    border: "1px solid rgba(255,80,80,.30)",
+    color: "#ffaaaa",
+    textAlign: "center",
+    fontSize: "13px",
+    lineHeight: "1.7"
+  });
+
+  parent.insertBefore(
+    videoErrorMessage,
+    accountDetailsVideo.nextSibling
+  );
+
+  return videoErrorMessage;
+}
+
+function showVideoError(message) {
+  const element = getVideoErrorMessage();
+
+  if (!element) return;
+
+  element.textContent = message;
+  element.style.display = "block";
+}
+
+function hideVideoError() {
+  const element = getVideoErrorMessage();
+
+  if (!element) return;
+
+  element.textContent = "";
+  element.style.display = "none";
+}
+
+// ==========================================
+// STOP VIDEO
 // ==========================================
 
 function stopDetailsVideo() {
-  detailsPlaybackToken++;
-
-  if (!accountDetailsVideo) {
-    return;
-  }
+  if (!accountDetailsVideo) return;
 
   accountDetailsVideo.pause();
 
@@ -1385,50 +1086,93 @@ function stopDetailsVideo() {
     detailsHls = null;
   }
 
-  accountDetailsVideo.removeAttribute(
-    "src"
-  );
+  accountDetailsVideo.removeAttribute("src");
 
   accountDetailsVideo
     .querySelectorAll("source")
-    .forEach((source) => {
-      source.remove();
-    });
+    .forEach((source) => source.remove());
 
   accountDetailsVideo.load();
+
+  hideVideoError();
 }
 
 // ==========================================
-// ORIGINAL VIDEO FALLBACK
+// PLAY ORIGINAL VIDEO
 // ==========================================
 
 function playOriginalVideo(originalUrl) {
-  if (
-    !accountDetailsVideo ||
-    !originalUrl
-  ) {
-    return;
-  }
+  if (!accountDetailsVideo || !originalUrl) return;
 
   if (detailsHls) {
     detailsHls.destroy();
     detailsHls = null;
   }
 
+  const videoUrl = normalizeVideoUrl(originalUrl);
+
+  if (!videoUrl) {
+    showVideoError("Invalid video URL.");
+    return;
+  }
+
   accountDetailsVideo.pause();
+  accountDetailsVideo.removeAttribute("src");
 
-  accountDetailsVideo.removeAttribute(
-    "src"
-  );
-
-  accountDetailsVideo.src =
-    originalUrl;
-
+  accountDetailsVideo.src = videoUrl;
   accountDetailsVideo.load();
 }
 
 // ==========================================
-// VIDEO PLAYBACK
+// VIDEO PLAYER EVENTS
+// ==========================================
+
+if (accountDetailsVideo) {
+  accountDetailsVideo.addEventListener(
+    "loadedmetadata",
+    () => {
+      hideVideoError();
+    }
+  );
+
+  accountDetailsVideo.addEventListener(
+    "canplay",
+    () => {
+      hideVideoError();
+    }
+  );
+
+  accountDetailsVideo.addEventListener(
+    "error",
+    () => {
+      const error = accountDetailsVideo.error;
+
+      console.error(
+        "Video playback error:",
+        error,
+        accountDetailsVideo.currentSrc
+      );
+
+      let message =
+        "Video could not be played. Please try downloading it.";
+
+      if (error?.code === 4) {
+        message =
+          "This video format is not supported, or the video URL is unavailable.";
+      }
+
+      if (error?.code === 3) {
+        message =
+          "The browser could not decode this video. Try uploading an MP4 encoded with H.264.";
+      }
+
+      showVideoError(message);
+    }
+  );
+}
+
+// ==========================================
+// PREPARE ACCOUNT VIDEO
 // ==========================================
 
 function prepareAccountVideo(account) {
@@ -1437,160 +1181,121 @@ function prepareAccountVideo(account) {
   stopDetailsVideo();
 
   const videoUrl =
-    account.videoUrl || "";
+    normalizeVideoUrl(account.videoUrl || "");
 
   if (!videoUrl) {
-    accountDetailsVideo.style.display =
-      "none";
+    accountDetailsVideo.style.display = "none";
 
-    if (
-      accountDetailsVideoPlaceholder
-    ) {
-      accountDetailsVideoPlaceholder.style.display =
-        "flex";
+    if (accountDetailsVideoPlaceholder) {
+      accountDetailsVideoPlaceholder.style.display = "flex";
     }
 
     return;
   }
 
-  accountDetailsVideo.style.display =
-    "block";
+  // Ensure the video has visible dimensions.
+
+  Object.assign(accountDetailsVideo.style, {
+    display: "block",
+    width: "100%",
+    maxWidth: "100%",
+    minHeight: "190px",
+    maxHeight: "65vh",
+    aspectRatio: "16 / 9",
+    objectFit: "contain",
+    backgroundColor: "#000",
+    borderRadius: "10px"
+  });
 
   accountDetailsVideo.controls = true;
   accountDetailsVideo.playsInline = true;
+  accountDetailsVideo.preload = "metadata";
 
-  accountDetailsVideo.preload =
-    "metadata";
+  accountDetailsVideo.setAttribute(
+    "playsinline",
+    ""
+  );
 
-  const poster =
-    getVideoPosterUrl(
-      account
-    );
+  accountDetailsVideo.setAttribute(
+    "webkit-playsinline",
+    ""
+  );
+
+  const poster = getVideoPosterUrl(account);
 
   if (poster) {
-    accountDetailsVideo.poster =
-      poster;
+    accountDetailsVideo.poster = poster;
   } else {
-    accountDetailsVideo.removeAttribute(
-      "poster"
-    );
+    accountDetailsVideo.removeAttribute("poster");
   }
 
-  if (
-    accountDetailsVideoPlaceholder
-  ) {
-    accountDetailsVideoPlaceholder.style.display =
-      "none";
+  if (accountDetailsVideoPlaceholder) {
+    accountDetailsVideoPlaceholder.style.display = "none";
   }
 
-  const adaptiveUrl =
-    getAdaptiveVideoUrl(
-      videoUrl
-    );
+  const adaptiveUrl = getAdaptiveVideoUrl(videoUrl);
 
-  const HlsPlayer =
-    window.Hls;
+  // Ordinary Uploadcare video:
+  // use the original file URL directly.
+
+  if (!adaptiveUrl) {
+    playOriginalVideo(videoUrl);
+    return;
+  }
+
+  // Only real .m3u8 links use HLS.
+
+  const HlsPlayer = window.Hls;
 
   if (
-    adaptiveUrl &&
-    HlsPlayer &&
-    HlsPlayer.isSupported()
-  ) {
-    const hls =
-      new HlsPlayer({
-        enableWorker: true,
-
-        capLevelToPlayerSize: true,
-
-        startLevel: -1,
-
-        maxBufferLength: 10,
-
-        maxMaxBufferLength: 20,
-
-        maxBufferSize:
-          25 * 1000 * 1000,
-
-        backBufferLength: 10
-      });
-
-    detailsHls = hls;
-
-    hls.loadSource(
-      adaptiveUrl
-    );
-
-    hls.attachMedia(
-      accountDetailsVideo
-    );
-
-    let recoveryAttempts = 0;
-
-    hls.on(
-      HlsPlayer.Events.ERROR,
-      (event, data) => {
-        if (
-          !data.fatal ||
-          detailsHls !== hls
-        ) {
-          return;
-        }
-
-        console.error(
-          "HLS playback error:",
-          data
-        );
-
-        recoveryAttempts++;
-
-        if (
-          recoveryAttempts > 2
-        ) {
-          playOriginalVideo(
-            videoUrl
-          );
-
-          return;
-        }
-
-        if (
-          data.type ===
-          HlsPlayer.ErrorTypes.NETWORK_ERROR
-        ) {
-          hls.startLoad();
-          return;
-        }
-
-        if (
-          data.type ===
-          HlsPlayer.ErrorTypes.MEDIA_ERROR
-        ) {
-          hls.recoverMediaError();
-          return;
-        }
-
-        playOriginalVideo(
-          videoUrl
-        );
-      }
-    );
-
-  } else if (
-    adaptiveUrl &&
     accountDetailsVideo.canPlayType(
       "application/vnd.apple.mpegurl"
     )
   ) {
-    accountDetailsVideo.src =
-      adaptiveUrl;
-
+    accountDetailsVideo.src = adaptiveUrl;
     accountDetailsVideo.load();
-
-  } else {
-    playOriginalVideo(
-      videoUrl
-    );
+    return;
   }
+
+  if (
+    HlsPlayer &&
+    HlsPlayer.isSupported()
+  ) {
+    const hls = new HlsPlayer({
+      enableWorker: true,
+      capLevelToPlayerSize: true,
+      startLevel: -1,
+      maxBufferLength: 10,
+      maxMaxBufferLength: 20,
+      backBufferLength: 10
+    });
+
+    detailsHls = hls;
+
+    hls.loadSource(adaptiveUrl);
+    hls.attachMedia(accountDetailsVideo);
+
+    hls.on(
+      HlsPlayer.Events.ERROR,
+      (event, data) => {
+        if (!data.fatal || detailsHls !== hls) {
+          return;
+        }
+
+        console.error("HLS playback error:", data);
+
+        showVideoError(
+          "The streaming video could not be played."
+        );
+      }
+    );
+
+    return;
+  }
+
+  showVideoError(
+    "This browser does not support this video stream."
+  );
 }
 
 // ==========================================
@@ -1598,19 +1303,13 @@ function prepareAccountVideo(account) {
 // ==========================================
 
 function openAccountDetails(account) {
-  if (
-    !accountDetailsModal ||
-    !account
-  ) {
-    return;
-  }
+  if (!accountDetailsModal || !account) return;
 
   selectedAccount = account;
 
-  const accountUrl =
-    new URL(
-      window.location.href
-    );
+  const accountUrl = new URL(
+    window.location.href
+  );
 
   accountUrl.searchParams.set(
     "account",
@@ -1625,8 +1324,7 @@ function openAccountDetails(account) {
 
   if (accountDetailsTitle) {
     accountDetailsTitle.textContent =
-      account.title ||
-      "PUBG ACCOUNT";
+      account.title || "PUBG ACCOUNT";
   }
 
   if (accountDetailsDescription) {
@@ -1637,9 +1335,7 @@ function openAccountDetails(account) {
 
   if (accountDetailsPrice) {
     accountDetailsPrice.textContent =
-      formatAccountPrice(
-        account.price
-      );
+      formatAccountPrice(account.price);
   }
 
   if (downloadVideoButton) {
@@ -1652,22 +1348,18 @@ function openAccountDetails(account) {
       !account.videoUrl;
   }
 
-  prepareAccountVideo(
-    account
-  );
+  // Open the modal before preparing the player.
 
-  accountDetailsModal.classList.add(
-    "open"
-  );
+  accountDetailsModal.classList.add("open");
 
   accountDetailsModal.setAttribute(
     "aria-hidden",
     "false"
   );
 
-  document.body.classList.add(
-    "modal-open"
-  );
+  document.body.classList.add("modal-open");
+
+  prepareAccountVideo(account);
 }
 
 // ==========================================
@@ -1677,31 +1369,22 @@ function openAccountDetails(account) {
 function closeAccountDetails() {
   if (!accountDetailsModal) return;
 
-  accountDetailsModal.classList.remove(
-    "open"
-  );
+  accountDetailsModal.classList.remove("open");
 
   accountDetailsModal.setAttribute(
     "aria-hidden",
     "true"
   );
 
-  if (
-    !modal?.classList.contains("open")
-  ) {
-    document.body.classList.remove(
-      "modal-open"
-    );
+  if (!modal?.classList.contains("open")) {
+    document.body.classList.remove("modal-open");
   }
 
-  const cleanUrl =
-    new URL(
-      window.location.href
-    );
-
-  cleanUrl.searchParams.delete(
-    "account"
+  const cleanUrl = new URL(
+    window.location.href
   );
+
+  cleanUrl.searchParams.delete("account");
 
   window.history.replaceState(
     {},
@@ -1712,7 +1395,6 @@ function closeAccountDetails() {
   stopDetailsVideo();
 
   selectedAccount = null;
-
   sharedAccountOpened = false;
 }
 
@@ -1733,10 +1415,7 @@ $("closeAccountDetailsBottom")?.addEventListener(
 accountDetailsModal?.addEventListener(
   "click",
   (event) => {
-    if (
-      event.target ===
-      accountDetailsModal
-    ) {
+    if (event.target === accountDetailsModal) {
       closeAccountDetails();
     }
   }
@@ -1746,33 +1425,18 @@ accountDetailsModal?.addEventListener(
 // ESCAPE KEY
 // ==========================================
 
-document.addEventListener(
-  "keydown",
-  (event) => {
-    if (
-      event.key !== "Escape"
-    ) {
-      return;
-    }
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
 
-    if (
-      accountDetailsModal?.classList.contains(
-        "open"
-      )
-    ) {
-      closeAccountDetails();
-      return;
-    }
-
-    if (
-      modal?.classList.contains(
-        "open"
-      )
-    ) {
-      hideModal();
-    }
+  if (accountDetailsModal?.classList.contains("open")) {
+    closeAccountDetails();
+    return;
   }
-);
+
+  if (modal?.classList.contains("open")) {
+    hideModal();
+  }
+});
 
 // ==========================================
 // ACCOUNT WHATSAPP ORDER
@@ -1784,31 +1448,18 @@ accountDetailsWhatsApp?.addEventListener(
     if (!selectedAccount) return;
 
     const accountLink =
-      getAccountShareUrl(
-        selectedAccount.id
-      );
+      getAccountShareUrl(selectedAccount.id);
 
     const message =
       `Hi F5 STORE!\n\n` +
       `I am interested in this PUBG Mobile account.\n\n` +
-      `Account: ${
-        selectedAccount.title ||
-        "PUBG Account"
-      }\n` +
-      `Price: ${
-        formatAccountPrice(
-          selectedAccount.price
-        )
-      }\n` +
-      `Account ID: ${
-        selectedAccount.id
-      }\n` +
+      `Account: ${selectedAccount.title || "PUBG Account"}\n` +
+      `Price: ${formatAccountPrice(selectedAccount.price)}\n` +
+      `Account ID: ${selectedAccount.id}\n` +
       `Link: ${accountLink}\n\n` +
       `Please send me more details.`;
 
-    sendWhatsAppMessage(
-      message
-    );
+    sendWhatsAppMessage(message);
   }
 );
 
@@ -1828,44 +1479,24 @@ async function initFirebaseAuth() {
       loadedAuthModule,
       loadedFirestoreModule
     ] = await Promise.all([
-      import(
-        `${FIREBASE_BASE}/firebase-app.js`
-      ),
-
-      import(
-        `${FIREBASE_BASE}/firebase-auth.js`
-      ),
-
-      import(
-        `${FIREBASE_BASE}/firebase-firestore.js`
-      )
+      import(`${FIREBASE_BASE}/firebase-app.js`),
+      import(`${FIREBASE_BASE}/firebase-auth.js`),
+      import(`${FIREBASE_BASE}/firebase-firestore.js`)
     ]);
 
-    authModule =
-      loadedAuthModule;
+    authModule = loadedAuthModule;
+    firestoreModule = loadedFirestoreModule;
 
-    firestoreModule =
-      loadedFirestoreModule;
-
-    const existingApps =
-      appModule.getApps();
+    const existingApps = appModule.getApps();
 
     firebaseApp =
       existingApps.length
         ? appModule.getApp()
-        : appModule.initializeApp(
-            firebaseConfig
-          );
+        : appModule.initializeApp(firebaseConfig);
 
-    auth =
-      authModule.getAuth(
-        firebaseApp
-      );
+    auth = authModule.getAuth(firebaseApp);
 
-    db =
-      firestoreModule.getFirestore(
-        firebaseApp
-      );
+    db = firestoreModule.getFirestore(firebaseApp);
 
     firebaseReady = true;
 
@@ -1878,17 +1509,12 @@ async function initFirebaseAuth() {
 
         if (!user) {
           if ($("adminSession")) {
-            $("adminSession").hidden =
-              true;
+            $("adminSession").hidden = true;
           }
-
           return;
         }
 
-        if (
-          user.uid !==
-          ADMIN_UID
-        ) {
+        if (user.uid !== ADMIN_UID) {
           authModule
             .signOut(auth)
             .catch(console.error);
@@ -1898,27 +1524,21 @@ async function initFirebaseAuth() {
           );
 
           if ($("adminSession")) {
-            $("adminSession").hidden =
-              true;
+            $("adminSession").hidden = true;
           }
 
           return;
         }
 
-        currentAdminUser =
-          user;
+        currentAdminUser = user;
 
         if ($("adminSession")) {
-          $("adminSession").hidden =
-            false;
+          $("adminSession").hidden = false;
         }
 
         if ($("sessionText")) {
           $("sessionText").textContent =
-            `Signed in as ${
-              user.email ||
-              "F5 STORE admin"
-            }`;
+            `Signed in as ${user.email || "F5 STORE admin"}`;
         }
 
         setStatus(
@@ -1942,11 +1562,7 @@ async function initFirebaseAuth() {
     firebaseReady = false;
 
     setStatus(
-      `Firebase initialization failed: ${
-        error.code || ""
-      } ${
-        error.message || error
-      }`
+      `Firebase initialization failed: ${error.message || error}`
     );
 
     showAccountsError();
@@ -1969,31 +1585,25 @@ if ($("loginForm")) {
         !authModule
       ) {
         setStatus(
-          "Firebase is not ready. Refresh the page and try again."
+          "Firebase is not ready. Refresh and try again."
         );
         return;
       }
 
-      const email =
-        $("adminEmail").value.trim();
+      const email = $("adminEmail").value.trim();
+      const password = $("adminPassword").value;
 
-      const password =
-        $("adminPassword").value;
-
-      if (
-        !email ||
-        !password
-      ) {
+      if (!email || !password) {
         setStatus(
           "Please enter your email and password."
         );
         return;
       }
 
-      loginButton.disabled = true;
-
-      loginButton.textContent =
-        "CONNECTING...";
+      if (loginButton) {
+        loginButton.disabled = true;
+        loginButton.textContent = "CONNECTING...";
+      }
 
       setStatus(
         "Signing in securely...",
@@ -2008,13 +1618,8 @@ if ($("loginForm")) {
             password
           );
 
-        if (
-          credential.user.uid !==
-          ADMIN_UID
-        ) {
-          await authModule.signOut(
-            auth
-          );
+        if (credential.user.uid !== ADMIN_UID) {
+          await authModule.signOut(auth);
 
           setStatus(
             "Access denied: this account is not the store administrator."
@@ -2023,16 +1628,14 @@ if ($("loginForm")) {
           return;
         }
 
-        currentAdminUser =
-          credential.user;
+        currentAdminUser = credential.user;
 
         setStatus(
-          "Login successful. Opening admin dashboard...",
+          "Login successful. Opening dashboard...",
           "success"
         );
 
-        window.location.href =
-          ADMIN_PAGE_URL;
+        window.location.href = ADMIN_PAGE_URL;
 
       } catch (error) {
         console.error(
@@ -2051,22 +1654,93 @@ if ($("loginForm")) {
             "This administrator account has been disabled.",
 
           "auth/too-many-requests":
-            "Too many attempts. Please wait before trying again.",
+            "Too many attempts. Please wait.",
 
           "auth/unauthorized-domain":
-            "This website domain is not authorized in Firebase.",
+            "This domain is not authorized in Firebase.",
 
           "auth/network-request-failed":
-            "Network request failed. Check your internet connection.",
+            "Network error. Check your connection.",
 
           "auth/operation-not-allowed":
-            "Email/Password sign-in is not enabled in Firebase."
+            "Email/Password sign-in is not enabled."
         };
 
         setStatus(
           messages[error.code] ||
-          `Sign-in failed (${
-            error.code || "unknown"
+          `Sign-in failed: ${error.message}`
+        );
+
+      } finally {
+        if (loginButton) {
+          loginButton.disabled = false;
+          loginButton.textContent = "SIGN IN";
+        }
+      }
+    }
+  );
+}
+
+// ==========================================
+// ADMIN SIGN OUT
+// ==========================================
+
+$("logoutButton")?.addEventListener(
+  "click",
+  async () => {
+    if (!auth || !authModule) return;
+
+    try {
+      await authModule.signOut(auth);
+
+      currentAdminUser = null;
+
+      setStatus(
+        "Signed out successfully.",
+        "success"
+      );
+
+      if ($("adminSession")) {
+        $("adminSession").hidden = true;
+      }
+
+    } catch (error) {
+      console.error("Sign-out error:", error);
+
+      setStatus(
+        "Could not sign out: " + error.message
+      );
+    }
+  }
+);
+
+// ==========================================
+// START FIREBASE
+// ==========================================
+
+initFirebaseAuth();
+
+// ==========================================
+// CLEANUP
+// ==========================================
+
+window.addEventListener("beforeunload", () => {
+  if (accountsUnsubscribe) {
+    accountsUnsubscribe();
+    accountsUnsubscribe = null;
+  }
+
+  if (revealObserver) {
+    revealObserver.disconnect();
+    revealObserver = null;
+  }
+
+  if (detailsHls) {
+    detailsHls.destroy();
+    detailsHls = null;
+  }
+});
+e || "unknown"
           }): ${
             error.message ||
             "Please try again."
